@@ -107,11 +107,46 @@ Device Enrollment). So, for this Mac:
 - **Device management goes back to an external MDM** (SimpleMDM, as first
   researched), for the screen-recording setting and for Logic Pro
   assigned to the device. Either hand enrolment by SimpleMDM's link, or
-  MacStadium's token exchange (supervised, and no Apple ID needed for
-  Logic). To ask MacStadium: whether they will assign this Mac to our
-  MDM server, or release or unassign it in their Apple Business Manager.
+  MacStadium's token exchange. Which of the two was decided on
+  2026-12-07: see below.
 - The custom configuration and the Blueprint made in Apple Business are
   unused for this Mac; the same `.mobileconfig` uploads to SimpleMDM.
+
+## Decided (Kevin, 2026-12-07): enrol by hand in SimpleMDM
+
+Research:
+[docs/research/2026-12-07-managed-account-and-enrolment.md](research/2026-12-07-managed-account-and-enrolment.md).
+
+- **The Mac is enrolled by hand in SimpleMDM**, by its enrolment link,
+  approved on the Mac's screen. Nothing is needed from MacStadium. Per
+  Apple, a Mac on macOS 11 or later enrolled this way is **supervised**
+  (the 2026-11-05 research said it was not), so the screen-recording
+  setting and apps assigned to the device both work.
+- **No Apple account is signed in on the Mac itself** (System Settings >
+  Apple Account, or the App Store). MacStadium's documentation says not
+  to: Find My brings Activation Lock, and a Mac returned locked is
+  charged for. A managed account could not fetch apps there anyway (the
+  App Store is browse-only for it). The machine's managed account stays
+  the developer identity inside Xcode, allowed on "Any device".
+- **Logic Pro is assigned to the device**, not to an account, through
+  SimpleMDM and a content token from Apple Business. Because Apple
+  Business's built-in device management is on (since 2026-11-21), the
+  token for that organisational unit cannot be downloaded: either turn
+  the built-in service off (nothing is enrolled in it), or add a second
+  organisational unit, download its token and buy Logic there.
+- **MacStadium's token exchange is the fallback**, if hand enrolment is
+  refused on this Mac: their account team assigns the Mac to our
+  SimpleMDM server in their Apple Business Manager, then
+  `sudo profiles renew -type enrollment` on the Mac (or a reimage, by
+  ticket, which erases it).
+- **A VM on the Mac (Tart or similar) is not a way round**: a VM cannot
+  sign in to the App Store, so no Logic Pro, and its audio is partial.
+  VMs stay for the clean-install tests above.
+- **The SimpleMDM sign-in can lock or erase the Mac.** It gets a strong
+  password and two-factor sign-in, kept in 1Password. Nothing is ever
+  sent to the Mac but the screen-recording profile and the apps named
+  here: no FileVault, passcode or software-update setting, which would
+  end auto-login or move macOS under Dorico.
 
 ## Status
 
@@ -161,7 +196,9 @@ Device Enrollment). So, for this Mac:
   it (update by 2026-12-03) needs nothing more, and that domain can be
   removed. Kevin's administrator account now signs in on `lj.dev`.
 - [x] MDM chosen (2026-11-20): Apple Business's built-in device
-  management, with the machine's managed account signed in. Superseded:
+  management, with the machine's managed account signed in. That choice
+  failed on 2026-11-21 and SimpleMDM was chosen on 2026-12-07 (above).
+  Superseded at the time:
   research ([docs/research/2026-11-05-mdm.md](research/2026-11-05-mdm.md))
   had recommended **SimpleMDM** (about $3 a month for one Mac, 30-day trial):
   custom profiles, Apps and Books assigned to the device, enrollment by
@@ -170,6 +207,15 @@ Device Enrollment). So, for this Mac:
   signed in on a hand-enrolled Mac, which we chose to avoid. Logic Pro
   ($199.99) needs macOS 26.1 or later; check that US-bought licences
   install on the Mac in Ireland.
+- [x] Route chosen (2026-12-07): hand enrolment in SimpleMDM, above.
+  The Mac before enrolment, read over SSH that day: not enrolled
+  (`Enrolled via DEP: No`, `MDM enrollment: No`), FileVault off,
+  auto-login as `administrator`, the helper healthy (Dorico connected,
+  `ax.trusted` true). The one profile on it, "ManagedSettings User
+  Settings" (installed 2026-11-04, before we had the Mac, not by MDM),
+  is macOS's own and stays.
+- [ ] Enrolled in SimpleMDM, the screen-recording profile installed
+  (steps 6 to 10 below).
 - [ ] Write the setup script in this repo: Homebrew bundle (Tailscale as
   a system daemon, BlackHole, Bun, git), clone, `.env.local` from
   1Password, the launchd agent; plus the settings that can't be scripted
@@ -178,13 +224,24 @@ Device Enrollment). So, for this Mac:
 - [ ] Write the "before you cancel" checklist: deactivate Dorico in
   Steinberg's Activation Manager, deauthorize Ableton, sign the machine
   account out and remove the Mac from Apple Business's device
-  management, then cancel.
+  management, then cancel. As of 2026-12-07 the last part reads: sign the machine
+  account out of Xcode, remove the Mac from SimpleMDM (releasing its app
+  licences), confirm no Apple account is signed in and Find My is off
+  (MacStadium charges for a Mac returned locked), then cancel.
+
 ## Next: pick up here
 
 Dorico is done (above). In order; **K** is Kevin's, in Apple's consoles
 or on the Mac's screen, **C** is Claude's, over SSH or in this repo.
 
 ### Accounts and Apple Developer
+
+Done (2026-11-21): the machine's managed account exists on `lj.dev`,
+accepted its invitation to the developer team with the Developer role
+and the two permissions in step 5, and is signed in to Xcode on the Mac.
+It stays on "Any device" (step 4's "managed devices only" does not
+apply while no service of ours manages its sign-in). The steps are kept
+as the record of what was done.
 
 1. **K** Mail: make sure every managed account's sign-in name receives
    mail on `lj.dev` (an alias in Proton is enough), the administrator's
@@ -210,42 +267,66 @@ or on the Mac's screen, **C** is Claude's, over SSH or in this repo.
 
 ### Enrolling the Mac
 
-6. **K** Apple Business > Devices > Management Services > Device
-   Enrollment: choose "Enroll as an organization-owned device" for Mac.
-7. **K** Make a Blueprint for the machine account: a custom
-   configuration with Restrictions (`com.apple.applicationaccess`)
-   `forceBypassScreenCaptureAlert = true`
-   (`profiles/screen-capture.mobileconfig` in this repo), and the apps
-   below. Nothing else in the Blueprint: no FileVault, passcode or
-   software-update configuration, which would end auto-login or move
-   macOS under Dorico.
-8. **K** On the Mac, over screen sharing: System Settings > General >
-   Device Management > "Sign In to Work or School Account", with the
-   machine account; approve the enrolment. Decline every offer to save a
-   password, and leave the iCloud services off. Do not restart until
-   step 9 has passed.
-9. **C** Check over SSH: `profiles status -type enrollment` shows the
-   enrolment, the Mac is supervised, the custom configuration is
-   installed, FileVault is still off (`fdesetup status`), auto-login and
-   the helper still work, and the monthly screen-recording prompt has
-   stopped. Before enrolment (2026-11-21): not enrolled, no Apple
-   account signed in, no Xcode (Command Line Tools only).
-10. To confirm in the console, not yet known: that a custom
-    configuration reaches a hand-enrolled Mac through a user Blueprint,
-    and whether the reserved domain would have worked for enrolment
-    (not needed now).
+Steps 6 to 10 as first written (Apple Business's built-in service, the
+machine account signed in under Device Management) failed on 2026-11-21:
+see "Found 2026-11-21". They are replaced by these.
+
+6. **K** SimpleMDM: start the 30-day trial (no card needed), with a
+   Lightning Jar address, a strong password and two-factor sign-in, all
+   in 1Password. Kevin signs up as himself: this is the administrator's
+   sign-in to SimpleMDM's console, and the Mac never uses it (the Mac
+   holds only the enrolment profile). More people can be invited later
+   (Settings > Users), each with a role that limits what they may do.
+7. **K** The push certificate, which SimpleMDM asks for first: download
+   its request file, upload it at Apple's Push Certificates Portal
+   (identity.apple.com/pushcert) signed in with Kevin's managed
+   administrator account, and upload the certificate Apple returns. It
+   is renewed every year **with the same Apple account**: note the
+   account and the date in 1Password.
+8. **K** In SimpleMDM, before any Mac is enrolled: look at what the
+   default group would send to a new Mac (profiles, apps, an agent,
+   update or security settings) and switch off anything that is not
+   ours. Make a group for the Mac, upload
+   `profiles/screen-capture.mobileconfig` as a custom configuration
+   profile, **as a device profile** (the macOS option on the upload
+   form), and assign it to that group. Create an enrolment for the
+   group; it gives a link.
+9. **K** On the Mac, over screen sharing: open the link in Safari,
+   download the profile, and approve it in System Settings > General >
+   Device Management (the administrator's password). Do not restart
+   until step 10 has passed.
+10. **C** Check over SSH: `profiles status -type enrollment` says
+    "MDM enrollment: Yes (User Approved)"; the screen-recording profile
+    is installed; FileVault is still off (`fdesetup status`); auto-login
+    and the helper still work (`bin/mac-bench dorico --health`, then one
+    real Dorico check). Then a restart, and the same checks again. The
+    monthly prompt itself can only be seen not to come back. If the
+    enrolment is refused, stop and take the fallback (MacStadium's token
+    exchange, above).
 
 ### Apps
 
 11. **K** Xcode: assign it through Apps and Books (free), or download it
     from developer.apple.com. **C** then installs the simulators and
     sets up the iOS project's checks, as the Dorico checks were.
-12. **K** Logic Pro ($199.99, macOS 26.1 or later): buy one licence in
-    Apps and Books, assign it to the machine account, install it from
-    the Apple Business app. Confirm a US-bought licence installs on the
-    Mac in Ireland. Open it once over screen sharing for its sounds and
-    first-run prompts.
-13. **Ableton Live: buy a licence.** Kevin has only ever had a trial, so
+12. Logic Pro ($199.99, macOS 26.1 or later), after step 10.
+    **K** In Apple Business, make the content token downloadable: turn
+    the built-in device management off, or add a second organisational
+    unit (see the 2026-12-07 decision). Download the token (Settings >
+    Organizational Units) and upload it to SimpleMDM. Buy one Logic Pro
+    licence in Apps and Books, in the same organisational unit as the
+    token. In SimpleMDM, assign Logic Pro to the Mac's group **by
+    device**. **C** checks over SSH that it installed with no Apple
+    account signed in. To confirm then: that a US-bought licence
+    installs on the Mac in Ireland. **K** opens it once over screen
+    sharing for its sounds and first-run prompts. The token lasts a
+    year and dies if the password of the account that downloaded it
+    changes: note the date in 1Password.
+13. Seen on the Mac on 2026-12-07: `Ableton Live 12 Standard.app` is
+    in `/Applications`. Nothing here records who installed it, on which
+    account it was bought or whether it is authorized: **K** to say, and
+    this step is then rewritten. As first written:
+    **Ableton Live: buy a licence.** Kevin has only ever had a trial, so
     nothing is authorized anywhere yet. To decide: which edition (Intro,
     Standard or Suite: the converter tests may need Suite's devices to
     open real-world projects), and whose account it's bought on (a
@@ -288,7 +369,9 @@ or on the Mac's screen, **C** is Claude's, over SSH or in this repo.
     given access to that app under Users and Access, or Xcode's lookup of
     the app comes back empty ("Error Downloading App Information"); the
     team ID goes on the command line (`DEVELOPMENT_TEAM=…`), not in the
-    repository.
+    repository. Kevin registered the Mac as a test device of the team
+    on 2026-11-23 (a Developer may not), which a build that runs on the
+    Mac itself needs.
 16. **C** Spike, signing and upload (build and simulator tests are
     proven, above); needs the team ID and an app record from Kevin: an archive with automatic, cloud-managed signing
     (`-allowProvisioningUpdates`); an upload to App Store Connect. Find
@@ -302,6 +385,24 @@ or on the Mac's screen, **C** is Claude's, over SSH or in this repo.
     the VM, nothing secret in this repo.
 
 ## Later
+- [ ] Install DaVinci Resolve on the Mac under the managed account
+  (Kevin, 2026-12-07). A managed account cannot fetch apps from the App
+  Store, so "under the managed account" means one of: the App Store
+  edition assigned to the device through SimpleMDM, as Logic Pro is
+  (after step 10; to check that it is in Apple Business's catalogue), or
+  Blackmagic's own download, registered with a Lightning Jar address.
+  The purpose is generating motion-graphics videos by automation.
+  Looked up 2026-12-07: scripting and automation are Studio features
+  (Blackmagic's Studio page lists "Python and LUA scripting, along with
+  developer APIs" under Studio; the README shipped with the app is "the
+  Scripting API for DaVinci Resolve Studio", and gives `-nogui` for
+  running with no interface); several third-party guides say the free
+  edition refuses scripts started from outside the app. So: **Studio**
+  ($295, current version 21), recommended as Blackmagic's own download
+  with its activation key rather than the App Store edition, which is
+  sandboxed and reported to lack features (not confirmed for
+  scripting). Kevin to decide. Still to check: that it runs on macOS
+  27.2, and how many activations a key carries.
 - [ ] Rebuild it once from the script early, before anything depends on it.
 - [ ] Free the MacBook: Remote Login off; the helper can stay or be
   removed (`launchctl bootout gui/$UID/dev.lj.mac-bench`); deactivate
@@ -310,7 +411,8 @@ or on the Mac's screen, **C** is Claude's, over SSH or in this repo.
 ## Licences on the cloud Mac
 
 - Dorico: one of three Steinberg activations.
-- Ableton Live: to be bought (Kevin had only a trial); the cloud Mac
-  takes one of the new licence's two authorizations.
-- Logic Pro: the organisation's own copy, assigned to the machine's
-  managed account.
+- Ableton Live: Live 12 Standard is installed (seen 2026-12-07); its
+  licence and authorization are not recorded here yet. As planned: the
+  cloud Mac takes one of the licence's two authorizations.
+- Logic Pro: the organisation's own copy, assigned to the device
+  through SimpleMDM (not yet bought).

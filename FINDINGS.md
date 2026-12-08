@@ -415,6 +415,43 @@ Fix: none needed; gone after a restart.
   plan went ahead without asking. An open question about who owns a
   rented machine's registration is asked before the plan depends on it.
 
+### Our research said a hand-enrolled Mac is not supervised; it is (2026-12-07)
+
+- **The symptom.** None on the Mac: found on re-reading Apple's pages.
+  The 2026-11-05 MDM research said twice that a Mac enrolled by hand is
+  "not supervised", and the plan and a later explanation to Kevin
+  repeated it. Apple's deployment guide lists the screen-recording
+  setting as needing supervision, so on our own account the chosen route
+  could not have delivered it.
+- **The cause.** The rule for iPhone and iPad (supervision needs
+  Automated Device Enrollment) was carried over to the Mac. Apple's
+  supervision page: a Mac on macOS 11 or later that enrols "using
+  account-driven Device Enrollment or profile-based Device Enrollment"
+  is supervised.
+- **The fix.** The research note carries a dated correction; the plan
+  says supervised. Sources in
+  `docs/research/2026-12-07-managed-account-and-enrolment.md`.
+- **The rule.** A claim that decides between routes is read on Apple's
+  own page for the platform in question, and the page is cited beside
+  it.
+
+### A rented Mac has rules about Apple accounts, and they are in the host's documentation (2026-12-07)
+
+- **The symptom.** The plan of 2026-11-20 had a Managed Apple Account
+  signed in on the Mac as its Apple ID. MacStadium's bare-metal guide
+  says not to sign any Apple account in under System Settings or the App
+  Store: Find My brings Activation Lock, and a Mac returned locked is
+  charged for. (Read 2026-12-07; when MacStadium added the page is not
+  known.)
+- **The cause.** The research read Apple's pages and the MDM vendors',
+  not the host's. The same gap as the enrolment refusal above.
+- **The fix.** No account on the Mac itself; the machine account stays
+  inside Xcode, which MacStadium's guide allows ("sign in only from
+  inside a tool that needs an Apple ID"). The "before you cancel"
+  checklist confirms Find My is off.
+- **The rule.** For a rented machine, the host's documentation is read
+  first, whole, before a plan touches accounts, enrolment or erasing.
+
 ### `xcodebuild` over SSH cannot sign, and trying leaves a certificate behind (2026-11-21, cloud Mac)
 
 - **The symptom.** An automatically signed `xcodebuild archive` started
