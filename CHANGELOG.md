@@ -42,12 +42,17 @@ All notable changes to mac-bench. Format: [Keep a Changelog](https://keepachange
 - `/health` (and `--health`) reports the app in front on the Mac,
   `front: { name, bundleId, ok, hint? }`, read with `lsappinfo` (no
   Accessibility, no MacBenchAX). `ok` is false when the owner of a system
-  window (loginwindow, SecurityAgent, UserNotificationCenter,
-  CoreServicesUIAgent and the like) is in front, which fails every job
-  while Dorico still says connected; `--health` then exits 1 with a
-  one-line hint on stderr. `front` is `null` when it can't be read.
-- A job whose file Dorico never opened ("didn't open the file within …")
-  names the app in front when it isn't Dorico.
+  window is in front, and `--health` then exits 1 with a one-line hint on
+  stderr (jobs may fail). Only `loginwindow` has been observed blocking
+  jobs, failing every one while Dorico still said connected; the others
+  listed (SecurityAgent, UserNotificationCenter, CoreServicesUIAgent and
+  the like) are the usual owners of macOS prompts, unverified. `front` is
+  `null` when it can't be read; the name is stripped of control
+  characters and capped at 80.
+- A job whose file Dorico never opened ("didn't open the file within …"),
+  and a MIDI job whose import window MacBenchAX was refused, names the app
+  in front when it isn't Dorico: as information for an ordinary app, as a
+  possible cause only for a system window's owner.
 
 ### Fixed
 

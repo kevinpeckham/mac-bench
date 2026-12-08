@@ -10,7 +10,14 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DoricoClient } from "../src/dorico/client.js";
-import { type JobFile, JobQueue, pruneJobs, runFile, type Timeouts } from "../src/dorico/job.js";
+import {
+	type JobFile,
+	JobQueue,
+	pruneJobs,
+	runFile,
+	runFiles,
+	type Timeouts,
+} from "../src/dorico/job.js";
 import { FakeDorico, type FakeOptions } from "./fake-dorico.js";
 
 const cleanup: (() => void)[] = [];
@@ -95,7 +102,23 @@ describe("runFile", () => {
 		const { client, work } = await setup({ openDelayMs: 2000 });
 		const front = async () => ({ name: "Dorico", bundleId: "com.steinberg.dorico6" });
 		const r = await runFile(client, { name: "a.musicxml", xml: XML("A") }, work, FAST, front);
+		expect(r.ok).toBe(false);
 		if (!r.ok) expect(r.message).not.toContain("in front on the Mac");
+	});
+
+	test("runFiles passes the front reader to a PDF job", async () => {
+		const { client, work } = await setup({ openDelayMs: 2000 });
+		const deps = {
+			dorico: client,
+			ax: { run: async () => ({}) },
+			activate: async () => {},
+			front: async () => ({ name: "loginwindow", bundleId: "com.apple.loginwindow" }),
+		};
+		const [r] = await runFiles([{ name: "a.musicxml", xml: XML("A") }], undefined, deps, work, {
+			pdf: FAST,
+		});
+		expect(r).toMatchObject({ ok: false, step: "open" });
+		if (r && !r.ok) expect(r.message).toContain("loginwindow was in front on the Mac, not Dorico");
 	});
 
 	test("an open while Kevin has a project open is recognised (no hasScore pushed)", async () => {

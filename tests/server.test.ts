@@ -219,6 +219,9 @@ describe("the helper", () => {
 			async () => {
 				throw new Error("no lsappinfo");
 			},
+			(() => {
+				throw new Error("thrown synchronously");
+			}) as unknown as FrontReader,
 		]) {
 			const { url } = await helper(undefined, undefined, front);
 			const res = await fetch(`${url}/health`, { headers: auth });

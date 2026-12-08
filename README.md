@@ -127,10 +127,14 @@ a PDF job doesn't need Dorico in front, and the export and MIDI jobs
 bring it forward themselves. When the owner of a system
 window is in front (`loginwindow`, `SecurityAgent`,
 `UserNotificationCenter`, `CoreServicesUIAgent` and the like), `ok` is
-false, `hint` says to look at the Mac's screen, and `--health` exits 1
-with that hint on stderr: every job fails behind such a window even
-though Dorico says connected (FINDINGS). `front` is `null` when it can't
-be read. A job whose file Dorico never opens names the app in front too.
+false, `hint` says jobs may fail and to look at the Mac's screen, and
+`--health` exits 1 with that hint on stderr. Only `loginwindow` has been
+observed blocking jobs (every job failed behind it while Dorico said
+connected, FINDINGS); the others are the usual owners of macOS prompts,
+listed unverified. `front` is `null` when it can't be read. A job whose
+file Dorico never opens, or whose MIDI import window MacBenchAX was
+refused, names the app in front when it isn't Dorico (as a possible
+cause only for those owners).
 
 ## Working beside it
 

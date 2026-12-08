@@ -313,10 +313,18 @@ describe.each(SHAPES)("importMidi, %s shape", (shape) => {
 			return { error: "the frontmost app isn't one MacBenchAX may type into" };
 		};
 		const started = Date.now();
-		const r = await importMidi(deps, { name: "a.mid", midi: MIDI }, "musicxml", work, FAST);
+		const front = async () => ({ name: "loginwindow", bundleId: "com.apple.loginwindow" });
+		const r = await importMidi(
+			{ ...deps, front },
+			{ name: "a.mid", midi: MIDI },
+			"musicxml",
+			work,
+			FAST,
+		);
 		expect(r).toMatchObject({ ok: false, step: "import" });
 		if (!r.ok) {
 			expect(r.message).toContain("the frontmost app isn't one MacBenchAX may type into");
+			expect(r.message).toContain("loginwindow was in front on the Mac, not Dorico");
 			if (shape === "dialog") {
 				expect(r.message).toContain("the failsafe cancels the window");
 				expect(r.message).not.toContain("Cancel it there");

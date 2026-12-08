@@ -134,6 +134,25 @@ describe("mac-bench dorico", () => {
 		expect(r.err[0]).not.toContain("\n");
 	});
 
+	test("--health strips control characters from the hint on stderr", async () => {
+		const out: string[] = [];
+		const err: string[] = [];
+		const fetch = (async () =>
+			Response.json({
+				dorico: "connected",
+				front: { name: "x", bundleId: null, ok: false, hint: "Bad\nApp\x1b[2J is in front" },
+			})) as unknown as typeof globalThis.fetch;
+		const code = await dorico(["--health"], {
+			url: "http://helper",
+			token: TOKEN,
+			out: (s) => out.push(s),
+			err: (s) => err.push(s),
+			fetch,
+		});
+		expect(code).toBe(1);
+		expect(err).toEqual(["mac-bench: BadApp[2J is in front"]);
+	});
+
 	test("--health with front unknown (null) still exits 0", async () => {
 		const { url } = await helper(async () => null);
 		const r = await run(["--health"], url);
