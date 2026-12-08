@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { dorico } from "../src/cli/dorico.js";
 import { DoricoClient } from "../src/dorico/client.js";
 import { JobQueue, runFiles } from "../src/dorico/job.js";
+import type { FrontReader } from "../src/helper/front.js";
 import { MAX_BYTES, startServer } from "../src/helper/server.js";
 import { connect, DORICO, FakeAx } from "./fake-ax.js";
 import { FakeDorico } from "./fake-dorico.js";
@@ -19,7 +20,7 @@ afterEach(() => {
 	for (const f of cleanup.splice(0)) f();
 });
 
-async function helper() {
+async function helper(front?: FrontReader) {
 	const fake = new FakeDorico();
 	const dir = mkdtempSync(join(tmpdir(), "mac-bench-cli-"));
 	writeFileSync(join(dir, "token"), "known-token");
@@ -44,7 +45,15 @@ async function helper() {
 	const queue = new JobQueue((files, format) =>
 		runFiles(files, format, deps, join(dir, "work"), { pdf: fast, export: slow }),
 	);
-	const server = startServer({ hostname: "127.0.0.1", port: 0, token: TOKEN, client, queue, ax });
+	const server = startServer({
+		hostname: "127.0.0.1",
+		port: 0,
+		token: TOKEN,
+		client,
+		queue,
+		ax,
+		...(front ? { front } : {}),
+	});
 	cleanup.push(() => {
 		server.stop();
 		client.stop();
@@ -98,6 +107,57 @@ describe("mac-bench dorico", () => {
 		const r = await run(["--health"], url);
 		expect(r.code).toBe(0);
 		expect(JSON.parse(r.out.join("\n"))).toMatchObject({ dorico: "connected" });
+	});
+
+	test("--health prints the app in front, exit 0 when it is ok", async () => {
+		const { url } = await helper(async () => ({ name: "Finder", bundleId: "com.apple.finder" }));
+		const r = await run(["--health"], url);
+		expect(r.code).toBe(0);
+		expect(r.err).toEqual([]);
+		expect(JSON.parse(r.out.join("\n")).front).toEqual({
+			name: "Finder",
+			bundleId: "com.apple.finder",
+			ok: true,
+		});
+	});
+
+	test("--health exits 1 with one line on stderr when a system window's owner is in front", async () => {
+		const { url } = await helper(async () => ({
+			name: "loginwindow",
+			bundleId: "com.apple.loginwindow",
+		}));
+		const r = await run(["--health"], url);
+		expect(r.code).toBe(1);
+		expect(JSON.parse(r.out.join("\n")).front).toMatchObject({ name: "loginwindow", ok: false });
+		expect(r.err).toHaveLength(1);
+		expect(r.err[0]).toContain("loginwindow");
+		expect(r.err[0]).not.toContain("\n");
+	});
+
+	test("--health strips control characters from the hint on stderr", async () => {
+		const out: string[] = [];
+		const err: string[] = [];
+		const fetch = (async () =>
+			Response.json({
+				dorico: "connected",
+				front: { name: "x", bundleId: null, ok: false, hint: "Bad\nApp\x1b[2J is in front" },
+			})) as unknown as typeof globalThis.fetch;
+		const code = await dorico(["--health"], {
+			url: "http://helper",
+			token: TOKEN,
+			out: (s) => out.push(s),
+			err: (s) => err.push(s),
+			fetch,
+		});
+		expect(code).toBe(1);
+		expect(err).toEqual(["mac-bench: BadApp[2J is in front"]);
+	});
+
+	test("--health with front unknown (null) still exits 0", async () => {
+		const { url } = await helper(async () => null);
+		const r = await run(["--health"], url);
+		expect(r.code).toBe(0);
+		expect(JSON.parse(r.out.join("\n")).front).toBeNull();
 	});
 
 	test("an unreachable helper names MAC_BENCH_URL", async () => {

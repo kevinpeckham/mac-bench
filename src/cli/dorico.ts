@@ -12,6 +12,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { isMidi } from "../dorico/midi.js";
+import { stripControl } from "../helper/front.js";
 import { MAX_BYTES } from "../helper/server.js";
 
 export type DoricoIo = {
@@ -92,7 +93,14 @@ export async function dorico(args: string[], io: DoricoIo): Promise<number> {
 	if (args.includes("--health")) {
 		const res = await call(io, "/health");
 		if (!res) return 1;
-		io.out(JSON.stringify(await res.json(), null, 2));
+		const health = (await res.json()) as { front?: { ok?: boolean; hint?: string } | null };
+		io.out(JSON.stringify(health, null, 2));
+		// A system window in front fails every job though Dorico says connected (FINDINGS).
+		if (health.front?.ok === false) {
+			const hint = health.front.hint ?? "something other than Dorico is in front on the Mac";
+			io.err(`mac-bench: ${stripControl(hint)}`);
+			return 1;
+		}
 		return 0;
 	}
 	const { out, format: given, hasFormat, midi, files } = parse(args);

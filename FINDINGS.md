@@ -337,6 +337,33 @@ dialog-shaped window, which the failsafe's `dismiss` cancels; an opaque
 one can't be seen, and a job that fails with one open says to Cancel it on
 the Mac. See the entries above.)
 
+### A system dialog failed every job for a week, and health could not see it (2026-12-01 to 2026-12-08, cloud Mac)
+
+- **The symptom.** Every job failed: PDF and export jobs with "Dorico
+  didn't open the file within 30000 ms", a MIDI job with "the frontmost
+  app isn't one MacBenchAX may type into". Meanwhile `--health` said
+  `"dorico": "connected"` and `"ax": { "trusted": true }`, so it looked
+  like a Dorico or job bug, and it took a week to find.
+- **The cause.** A macOS system dialog was up on the Mac's screen. Dorico
+  kept running and Remote Control stayed connected, but `File.Open` made
+  nothing behind the dialog, and the MIDI job's `open -a` did not bring
+  Dorico in front of it (so MacBenchAX refused to type). Over SSH, `lsappinfo info -only name "$(lsappinfo front)"`
+  named `loginwindow` as the app in front (loginwindow owns some system
+  dialogs as well as the lock screen); it names Dorico or Finder when all
+  is well. Nothing the health check read (Remote Control's state,
+  MacBenchAX's grant) can see what is in front, so it said all was well.
+- **The fix.** `/health` now reads the app in front with `lsappinfo` (no
+  Accessibility, no MacBenchAX) and judges it: `front: { name, bundleId,
+  ok, hint? }`, `ok` false when the owner of a system window is in front
+  (loginwindow, SecurityAgent, UserNotificationCenter, CoreServicesUIAgent
+  and others; `SYSTEM_WINDOW_OWNERS` in `src/helper/front.ts`).
+  `--health` prints it and exits 1 with a one-line hint on stderr when it
+  is not ok. A job whose file Dorico never opened names the app in front
+  when it isn't Dorico (`open` in `src/dorico/steps.ts`). The check names
+  the app only: it can't say what the dialog is; look at the Mac's screen.
+- **The rule.** A health check says what a job needs, not only what is
+  running: here, that nothing of macOS's is in front of Dorico.
+
 ## Process
 
 ### A broad file search set off macOS's Photos permission prompt (2026-11-05)

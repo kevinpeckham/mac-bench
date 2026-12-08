@@ -5,6 +5,7 @@ import { ENV } from "varlock/env";
 import { macBenchAx } from "../ax/client.js";
 import { DoricoClient } from "../dorico/client.js";
 import { JobQueue, pruneJobs, runFiles } from "../dorico/job.js";
+import { lsappinfoFront } from "./front.js";
 import { startServer } from "./server.js";
 import { tailnetAddress } from "./tailnet.js";
 
@@ -41,8 +42,11 @@ const activate = async () => {
 	await Bun.sleep(300); // the switch lands a moment after open returns
 };
 
+// The app in front, read with lsappinfo (no Accessibility, no MacBenchAX).
+const front = lsappinfoFront();
+
 const queue = new JobQueue((files, format) =>
-	runFiles(files, format, { dorico: client, ax, activate }, WORK),
+	runFiles(files, format, { dorico: client, ax, activate, front }, WORK),
 );
 
 pruneJobs(WORK, KEEP_FAILED_MS);
@@ -55,5 +59,6 @@ const server = startServer({
 	client,
 	queue,
 	ax,
+	front,
 });
 console.log(`mac-bench helper on ${server.url}`);

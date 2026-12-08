@@ -44,6 +44,7 @@
  * yet.
  */
 import { AxNoAnswer, type AxNode } from "../ax/client.js";
+import { frontNote } from "../helper/front.js";
 import type { DoricoClient } from "./client.js";
 import {
 	blocking,
@@ -155,6 +156,15 @@ async function noNewProject(deps: ExportDeps, floor: number, what: string) {
 }
 
 /**
+ * `; <the app in front>` when it isn't Dorico, else nothing: MacBenchAX
+ * refuses to act unless Dorico is in front, so a refusal says what was.
+ */
+const withFront = async (deps: ExportDeps) => {
+	const note = await frontNote(deps.front);
+	return note ? `; ${note}` : "";
+};
+
+/**
  * Send Return (the opaque shape), then wait for the project. A refusal
  * or a launch that failed means it wasn't sent: fail at once, recording
  * nothing. No answer in time means it may have gone: still wait for the
@@ -172,7 +182,8 @@ async function send(
 		await accepting();
 	} catch (e) {
 		const message = `${what} into the ${IMPORT_WINDOW} window: ${(e as Error).message}`;
-		if (!(e instanceof AxNoAnswer)) throw new StepError("import", `${message}; ${CANCEL}`);
+		if (!(e instanceof AxNoAnswer))
+			throw new StepError("import", `${message}${await withFront(deps)}; ${CANCEL}`);
 		seen.project = await within(deps.dorico, floor, t.openMs);
 		throw new StepError(
 			"import",
@@ -277,13 +288,13 @@ async function acceptDialog(
 		if (!(e instanceof AxNoAnswer))
 			throw new StepError(
 				"import",
-				`OK into the ${IMPORT_WINDOW} window: ${(e as Error).message}; ${FAILSAFE}`,
+				`OK into the ${IMPORT_WINDOW} window: ${(e as Error).message}${await withFront(deps)}; ${FAILSAFE}`,
 			);
 	}
 	if (answer && typeof answer.error === "string")
 		throw new StepError(
 			"import",
-			`OK into the ${IMPORT_WINDOW} window: MacBenchAX press: ${answer.error}; ${FAILSAFE}`,
+			`OK into the ${IMPORT_WINDOW} window: MacBenchAX press: ${answer.error}${await withFront(deps)}; ${FAILSAFE}`,
 		);
 	const closed = await gone(deps, t);
 	if (answer?.ok === false)

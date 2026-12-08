@@ -105,6 +105,37 @@ While building, the VM reached the Mac over SSH (Remote Login on, a key
 limited by `from="<VM tailnet IP>",no-agent-forwarding,no-port-forwarding,no-X11-forwarding`).
 The checks themselves need none of that: turn Remote Login off when done.
 
+## Health
+
+`bin/mac-bench dorico --health` asks the helper what a job needs:
+
+```
+{
+  "helper": "0.1.0",
+  "dorico": "connected",
+  "variant": "Elements",
+  "version": "6.2.31",
+  "queue": 0,
+  "ax": { "trusted": true },
+  "front": { "name": "Dorico", "bundleId": "com.steinberg.dorico6", "ok": true }
+}
+```
+
+`front` is the app in front on the Mac, read with `lsappinfo` (no
+Accessibility needed). Dorico or an ordinary app such as Finder is fine:
+a PDF job doesn't need Dorico in front, and the export and MIDI jobs
+bring it forward themselves. When the owner of a system
+window is in front (`loginwindow`, `SecurityAgent`,
+`UserNotificationCenter`, `CoreServicesUIAgent` and the like), `ok` is
+false, `hint` says jobs may fail and to look at the Mac's screen, and
+`--health` exits 1 with that hint on stderr. Only `loginwindow` has been
+observed blocking jobs (every job failed behind it while Dorico said
+connected, FINDINGS); the others are the usual owners of macOS prompts,
+listed unverified. `front` is `null` when it can't be read. A job whose
+file Dorico never opens, or whose MIDI import window MacBenchAX was
+refused, names the app in front when it isn't Dorico (as a possible
+cause only for those owners).
+
 ## Working beside it
 
 The helper shares Dorico with whoever is using it. Each job opens a copy of
