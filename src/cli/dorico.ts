@@ -92,7 +92,15 @@ export async function dorico(args: string[], io: DoricoIo): Promise<number> {
 	if (args.includes("--health")) {
 		const res = await call(io, "/health");
 		if (!res) return 1;
-		io.out(JSON.stringify(await res.json(), null, 2));
+		const health = (await res.json()) as { front?: { ok?: boolean; hint?: string } | null };
+		io.out(JSON.stringify(health, null, 2));
+		// A system window in front fails every job though Dorico says connected (FINDINGS).
+		if (health.front?.ok === false) {
+			io.err(
+				`mac-bench: ${health.front.hint ?? "something other than Dorico is in front on the Mac"}`,
+			);
+			return 1;
+		}
 		return 0;
 	}
 	const { out, format: given, hasFormat, midi, files } = parse(args);

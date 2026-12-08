@@ -1,5 +1,6 @@
 /**
- * The helper's HTTP API, on the Mac: `GET /health` and `POST /jobs`, each
+ * The helper's HTTP API, on the Mac: `GET /health` (with the app in front,
+ * `front`, judged: see `front.ts`) and `POST /jobs`, each
  * needing the shared bearer token. Takes everything as arguments; `main.ts`
  * reads the environment. A job is PDFs by default; a multipart field
  * `export` of `musicxml` or `mxl` makes it a MusicXML export job instead,
@@ -13,6 +14,7 @@ import type { AxClient } from "../ax/client.js";
 import type { DoricoClient } from "../dorico/client.js";
 import { EXPORT_FORMATS, type ExportFormat } from "../dorico/export.js";
 import type { JobQueue, JobResult, QueueFile } from "../dorico/job.js";
+import { type FrontReader, readFront } from "./front.js";
 
 export type ServerOptions = {
 	hostname: string;
@@ -22,6 +24,8 @@ export type ServerOptions = {
 	queue: JobQueue;
 	/** MacBenchAX, for /health's `ax.trusted`. */
 	ax: AxClient;
+	/** The app in front on the Mac, for /health's `front` (none: `front` is null). */
+	front?: FrontReader;
 	/** How long /health keeps `ax.trusted` (default 30 s). */
 	axCacheMs?: number;
 	/** The largest request accepted (default 20 MB). */
@@ -113,6 +117,7 @@ export function startServer(opts: ServerOptions): { url: string; stop(): void } 
 					version: opts.client.version?.number ?? null,
 					queue: opts.queue.length,
 					ax: { trusted: await trusted() },
+					front: await readFront(opts.front),
 				});
 			if (req.method === "POST" && pathname === "/jobs") return jobs(req, opts, maxBytes);
 			return json({ error: "not found" }, 404);

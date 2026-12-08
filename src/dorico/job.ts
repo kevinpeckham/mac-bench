@@ -11,6 +11,7 @@
  */
 import { existsSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { FrontReader } from "../helper/front.js";
 import type { DoricoClient } from "./client.js";
 import {
 	type ExportDeps,
@@ -64,12 +65,16 @@ async function exported(dir: string, ms: number): Promise<Uint8Array> {
 	return (await settled(find, ms, "PDF")).bytes;
 }
 
-/** One file through Dorico. Never throws: a failure names the step that stopped. */
+/**
+ * One file through Dorico. Never throws: a failure names the step that
+ * stopped (an open that never came also names the app in front, `front`).
+ */
 export async function runFile(
 	client: DoricoClient,
 	file: JobFile,
 	workDir: string,
 	timeouts: Timeouts = DEFAULT_TIMEOUTS,
+	front?: FrontReader,
 ): Promise<FileResult> {
 	const { name } = file;
 	if (!isMusicXml(file.xml))
@@ -85,7 +90,7 @@ export async function runFile(
 	let id: number | null = null;
 	let result: FileResult;
 	try {
-		const project = await as("open", () => open(client, path, timeouts.openMs));
+		const project = await as("open", () => open(client, path, timeouts.openMs, front));
 		id = project;
 		await as("focus", () => focus(client, project));
 		await as("export", () => exportPdf(client, project));
@@ -134,7 +139,7 @@ export async function runFiles(
 				? await importMidi(deps, f, format ?? "musicxml", workDir, timeouts.export)
 				: format
 					? await exportFile(deps, f, format, workDir, timeouts.export)
-					: await runFile(deps.dorico, f, workDir, timeouts.pdf),
+					: await runFile(deps.dorico, f, workDir, timeouts.pdf, deps.front),
 		);
 	return results;
 }

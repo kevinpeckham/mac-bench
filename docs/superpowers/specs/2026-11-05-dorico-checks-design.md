@@ -141,7 +141,8 @@ inspection) after a failure, pruned after a few days.
 Endpoints (my call; small, JSON in and out):
 
 - `GET /health` → helper version, Dorico reachable, Dorico variant and
-  version, queue length.
+  version, queue length. (Since added: `ax.trusted`, and `front`, the app
+  in front on the Mac, judged: see README "Health".)
 - Exports the **full score only** (Dorico's first layout), which is what
   every check so far has used (my call). Part layouts
   (`Print.ExportAllLayoutsAsPDF`) are a later option; the response is

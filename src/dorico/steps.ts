@@ -6,6 +6,7 @@
  */
 import { mkdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { type FrontReader, frontNote } from "../helper/front.js";
 import type { DoricoClient } from "./client.js";
 
 export type Step =
@@ -62,8 +63,17 @@ export function jobDir(workDir: string): string {
 	return dir;
 }
 
-/** Open `file` and return the new project's ID: the first one newer than any seen before. */
-export async function open(client: DoricoClient, file: string, ms: number): Promise<number> {
+/**
+ * Open `file` and return the new project's ID: the first one newer than any
+ * seen before. If none comes, the failure names the app in front on the
+ * Mac when it isn't Dorico (`front`): a system window stops every open.
+ */
+export async function open(
+	client: DoricoClient,
+	file: string,
+	ms: number,
+	front?: FrontReader,
+): Promise<number> {
 	await client.status();
 	const floor = client.highestScoreID;
 	const opened = client.waitForStatus(
@@ -72,10 +82,11 @@ export async function open(client: DoricoClient, file: string, ms: number): Prom
 	);
 	opened.catch(() => {}); // the command may fail first
 	await client.command(`File.Open?File=${file}`);
-	const s = await opened.catch(() => {
+	const s = await opened.catch(async () => {
+		const note = await frontNote(front);
 		throw new StepError(
 			"open",
-			`Dorico didn't open the file within ${ms} ms; if it opens later, close it without saving`,
+			`Dorico didn't open the file within ${ms} ms${note ? `; ${note}` : ""}; if it opens later, close it without saving`,
 		);
 	});
 	return s.activeOpenScoreID as number;

@@ -59,6 +59,24 @@ const closes = (fake: FakeDorico) =>
 const commands = (ax: FakeAx) => ax.log.filter((a) => a[0] !== "dump");
 
 describe("exportFile", () => {
+	test("a file Dorico never opens names the app in front when it isn't Dorico", async () => {
+		const { fake, deps, work } = await setup();
+		fake.blocked = () => true;
+		const front = async () => ({ name: "loginwindow", bundleId: "com.apple.loginwindow" });
+		const r = await exportFile(
+			{ ...deps, front },
+			{ name: "hymn.musicxml", xml: SCORE },
+			"musicxml",
+			work,
+			FAST,
+		);
+		expect(r).toMatchObject({ ok: false, step: "open" });
+		if (!r.ok) {
+			expect(r.message).toContain("didn't open the file");
+			expect(r.message).toContain("loginwindow was in front on the Mac, not Dorico");
+		}
+	});
+
 	test("musicxml: the full score's file comes back, only the needed boxes toggled", async () => {
 		const { fake, ax, deps, activations, work } = await setup();
 		const r = await exportFile(deps, { name: "hymn.musicxml", xml: SCORE }, "musicxml", work, FAST);

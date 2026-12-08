@@ -23,6 +23,7 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { type AxClient, type AxNode, isDialog } from "../ax/client.js";
+import type { FrontReader } from "../helper/front.js";
 import type { DoricoClient } from "./client.js";
 import { axCommand as ax, flat, IMPORT_WINDOW } from "./import-window.js";
 import type { JobFile, Timeouts } from "./job.js";
@@ -72,6 +73,8 @@ export type ExportDeps = {
 	ax: AxClient;
 	/** Bring Dorico to the front: keystrokes go to the frontmost app. */
 	activate: () => Promise<void>;
+	/** The app in front on the Mac, named in an open that never came (none: not named). */
+	front?: FrontReader;
 	/** The home folder, for an "Export to:" shown as `~/…` (default: this user's). */
 	home?: string;
 };
@@ -446,12 +449,12 @@ export async function exportFile(
 	let id: number | null = null;
 	let result: ExportResult;
 	try {
-		const project = await as("open", () => open(deps.dorico, job.input, t.openMs)).catch(
-			(e: StepError) => {
-				if (e.step === "open") e.message = `${e.message}; ${UNSEEN}`;
-				throw e;
-			},
-		);
+		const project = await as("open", () =>
+			open(deps.dorico, job.input, t.openMs, deps.front),
+		).catch((e: StepError) => {
+			if (e.step === "open") e.message = `${e.message}; ${UNSEEN}`;
+			throw e;
+		});
 		id = project;
 		result = { name, ...(await exportProject(deps, t, project, job.out, format)) };
 	} catch (e) {

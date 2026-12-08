@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { AxClient } from "../src/ax/client.js";
 import { DoricoClient } from "../src/dorico/client.js";
 import { JobQueue, runFiles } from "../src/dorico/job.js";
+import type { FrontReader } from "../src/helper/front.js";
 import { startServer } from "../src/helper/server.js";
 import { tailnetAddress } from "../src/helper/tailnet.js";
 import { connect, DORICO, FakeAx } from "./fake-ax.js";
@@ -23,7 +24,7 @@ afterEach(() => {
 	for (const f of cleanup.splice(0)) f();
 });
 
-async function helper(maxBytes?: number, axClient?: AxClient) {
+async function helper(maxBytes?: number, axClient?: AxClient, front?: FrontReader) {
 	const fake = new FakeDorico();
 	const dir = mkdtempSync(join(tmpdir(), "mac-bench-server-"));
 	writeFileSync(join(dir, "token"), "known-token");
@@ -56,6 +57,7 @@ async function helper(maxBytes?: number, axClient?: AxClient) {
 		queue,
 		ax: axClient ?? ax,
 		...(maxBytes ? { maxBytes } : {}),
+		...(front ? { front } : {}),
 	});
 	cleanup.push(() => {
 		server.stop();
@@ -186,6 +188,48 @@ describe("the helper", () => {
 		expect((await (await fetch(`${url}/health`, { headers: auth })).json()).ax).toEqual({
 			trusted: false,
 		});
+	});
+
+	test("health names the app in front, ok when it is Dorico", async () => {
+		const { url } = await helper(undefined, undefined, async () => ({
+			name: "Dorico",
+			bundleId: "com.steinberg.dorico6",
+		}));
+		expect((await (await fetch(`${url}/health`, { headers: auth })).json()).front).toEqual({
+			name: "Dorico",
+			bundleId: "com.steinberg.dorico6",
+			ok: true,
+		});
+	});
+
+	test("health: a system window's owner in front is not ok, with a hint", async () => {
+		const { url } = await helper(undefined, undefined, async () => ({
+			name: "loginwindow",
+			bundleId: "com.apple.loginwindow",
+		}));
+		const health = await (await fetch(`${url}/health`, { headers: auth })).json();
+		expect(health.dorico).toBe("connected");
+		expect(health.front).toMatchObject({ name: "loginwindow", ok: false });
+		expect(health.front.hint).toContain("look at its screen");
+	});
+
+	test("health: front is null when it can't be read, or the reader throws", async () => {
+		for (const front of [
+			async () => null,
+			async () => {
+				throw new Error("no lsappinfo");
+			},
+		]) {
+			const { url } = await helper(undefined, undefined, front);
+			const res = await fetch(`${url}/health`, { headers: auth });
+			expect(res.status).toBe(200);
+			expect((await res.json()).front).toBeNull();
+		}
+	});
+
+	test("health: front is null with no reader", async () => {
+		const { url } = await helper();
+		expect((await (await fetch(`${url}/health`, { headers: auth })).json()).front).toBeNull();
 	});
 
 	test("export=musicxml returns each file's export, base64 in file", async () => {

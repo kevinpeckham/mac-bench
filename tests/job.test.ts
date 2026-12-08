@@ -79,6 +79,25 @@ describe("runFile", () => {
 		if (!r.ok) expect(r.message).toContain("close it without saving");
 	});
 
+	test("an import that never appears names the app in front when it isn't Dorico", async () => {
+		const { client, work } = await setup({ openDelayMs: 2000 });
+		const front = async () => ({ name: "loginwindow", bundleId: "com.apple.loginwindow" });
+		const r = await runFile(client, { name: "a.musicxml", xml: XML("A") }, work, FAST, front);
+		expect(r).toMatchObject({ ok: false, step: "open" });
+		if (!r.ok) {
+			expect(r.message).toContain("didn't open the file");
+			expect(r.message).toContain("loginwindow was in front on the Mac, not Dorico");
+			expect(r.message).toContain("close it without saving");
+		}
+	});
+
+	test("an import that never appears with Dorico in front adds nothing", async () => {
+		const { client, work } = await setup({ openDelayMs: 2000 });
+		const front = async () => ({ name: "Dorico", bundleId: "com.steinberg.dorico6" });
+		const r = await runFile(client, { name: "a.musicxml", xml: XML("A") }, work, FAST, front);
+		if (!r.ok) expect(r.message).not.toContain("in front on the Mac");
+	});
+
 	test("an open while Kevin has a project open is recognised (no hasScore pushed)", async () => {
 		const { fake, client, work, dir } = await setup();
 		const kevin = kevinsProject(fake, dir);

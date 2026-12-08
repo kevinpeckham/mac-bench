@@ -39,6 +39,16 @@ All notable changes to mac-bench. Format: [Keep a Changelog](https://keepachange
   windows Dorico showed before and after, and to Cancel the window on the
   Mac.
 
+- `/health` (and `--health`) reports the app in front on the Mac,
+  `front: { name, bundleId, ok, hint? }`, read with `lsappinfo` (no
+  Accessibility, no MacBenchAX). `ok` is false when the owner of a system
+  window (loginwindow, SecurityAgent, UserNotificationCenter,
+  CoreServicesUIAgent and the like) is in front, which fails every job
+  while Dorico still says connected; `--health` then exits 1 with a
+  one-line hint on stderr. `front` is `null` when it can't be read.
+- A job whose file Dorico never opened ("didn't open the file within …")
+  names the app in front when it isn't Dorico.
+
 ### Fixed
 
 - The MIDI job works against the real Dorico: its first live run failed
