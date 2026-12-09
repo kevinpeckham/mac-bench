@@ -2,7 +2,7 @@
  * The app in front on the Mac, for `/health` and for a job's "didn't open
  * the file" failure. Read with `lsappinfo`, a plain system command: no
  * Accessibility and no MacBenchAX (whose frontmost check is for typing, not
- * for this). A system window (a dialog, the lock screen) can be up while
+ * for this). A system window (the screen saver, a dialog) can be up while
  * Dorico runs and Remote Control stays connected, and every job then fails
  * (FINDINGS, 2026-12-08): its owner in front is what gives it away. Never
  * throws: anything that can't be read is null.
@@ -25,8 +25,8 @@ const DORICO_BUNDLE = "com.steinberg.dorico6";
  * Processes that own system windows: when one is in front, something of
  * macOS's may sit over every app, where `open -a` can't bring Dorico above
  * it. Matched by name, or by bundle ID where it is given. Only loginwindow
- * has been observed blocking jobs (it owns the lock screen and some system
- * dialogs, FINDINGS); the others are the usual owners of macOS prompts,
+ * has been observed blocking jobs (with its screen saver up, FINDINGS; it
+ * also owns the lock screen); the others are the usual owners of macOS prompts,
  * unverified here (coreautha's bundle ID unknown: matched by name only).
  */
 export const SYSTEM_WINDOW_OWNERS: readonly { name: string; bundleId?: string }[] = [
@@ -54,8 +54,22 @@ const isSystemWindowOwner = (app: FrontApp) =>
 const isDorico = (app: FrontApp) =>
 	app.bundleId === DORICO_BUNDLE || (app.bundleId === null && /^Dorico\b/.test(app.name));
 
+/**
+ * What may be in the way. loginwindow's screen saver is the one seen (it ran
+ * for days, FINDINGS 2026-12-09), and nobody looking at the screen sees it:
+ * it stops as they connect.
+ */
+/** Looking is the cure for the screen saver, and so never shows it. */
+const TO_CLEAR =
+	"connect to its screen, which stops a screen saver, and close whatever is still in front";
+
+const inTheWay = (name: string) =>
+	name.toLowerCase() === "loginwindow"
+		? "the screen saver, the lock screen or a system dialog"
+		: "something of macOS's";
+
 const hint = (name: string) =>
-	`${name} is in front on the Mac, not Dorico: something of macOS's may be in the way and jobs may fail until it is gone; look at its screen`;
+	`${name} is in front on the Mac, not Dorico: ${inTheWay(name)} may be in the way and jobs may fail until it is gone; ${TO_CLEAR}`;
 
 /** `text` without control characters (a newline, an escape sequence). */
 export const stripControl = (text: string) =>
@@ -172,5 +186,5 @@ export async function frontNote(read?: FrontReader): Promise<string | null> {
 	if (!front || isDorico(front)) return null;
 	return front.ok
 		? `${front.name} was in front on the Mac`
-		: `${front.name} was in front on the Mac, not Dorico: something of macOS's may be in the way; look at its screen`;
+		: `${front.name} was in front on the Mac, not Dorico: ${inTheWay(front.name)} may be in the way; ${TO_CLEAR}`;
 }

@@ -82,13 +82,15 @@ describe("judgeFront", () => {
 		expect(judgeFront({ name: "Finder", bundleId: "com.apple.finder" }).ok).toBe(true);
 		expect(judgeFront({ name: "Terminal", bundleId: "com.apple.Terminal" }).ok).toBe(true);
 	});
-	test("loginwindow is not ok, with a hint naming it and nothing more", () => {
+	test("loginwindow is not ok, with a hint naming it and what it owns", () => {
 		const f = judgeFront({ name: "loginwindow", bundleId: "com.apple.loginwindow" });
 		expect(f.ok).toBe(false);
 		expect(f.hint).toContain("loginwindow");
-		expect(f.hint).toContain("look at its screen");
+		expect(f.hint).toContain("connect to its screen, which stops a screen saver");
 		expect(f.hint).toContain("may fail");
 		expect(f.hint).not.toContain("will fail");
+		// The screen saver is loginwindow's, and is gone the moment anyone looks (FINDINGS 2026-12-09).
+		expect(f.hint).toContain("screen saver");
 	});
 	test("each system-window owner is not ok, by bundle ID or by name", () => {
 		for (const name of [
@@ -173,8 +175,8 @@ describe("frontNote", () => {
 			name: "loginwindow",
 			bundleId: "com.apple.loginwindow",
 		}));
-		expect(note).toContain("loginwindow was in front on the Mac, not Dorico");
-		expect(note).toContain("look at its screen");
+		expect(note).toContain("loginwindow was in front on the Mac, not Dorico: the screen saver,");
+		expect(note).toContain("connect to its screen, which stops a screen saver");
 	});
 	test("names an ordinary app as information only, not as a cause", async () => {
 		expect(await frontNote(async () => ({ name: "Finder", bundleId: "com.apple.finder" }))).toBe(

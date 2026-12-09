@@ -93,8 +93,16 @@ export async function dorico(args: string[], io: DoricoIo): Promise<number> {
 	if (args.includes("--health")) {
 		const res = await call(io, "/health");
 		if (!res) return 1;
-		const health = (await res.json()) as { front?: { ok?: boolean; hint?: string } | null };
+		const health = (await res.json()) as {
+			front?: { ok?: boolean; hint?: string } | null;
+			awake?: { held?: boolean } | null;
+		};
 		io.out(JSON.stringify(health, null, 2));
+		// Not held, the screen saver starts after 20 idle minutes and jobs then fail (FINDINGS).
+		if (health.awake?.held === false)
+			io.err(
+				"mac-bench: the helper isn't holding the Mac's display awake: its screen saver can start, and jobs then fail",
+			);
 		// A system window in front fails every job though Dorico says connected (FINDINGS).
 		if (health.front?.ok === false) {
 			const hint = health.front.hint ?? "something other than Dorico is in front on the Mac";
