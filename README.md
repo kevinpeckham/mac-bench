@@ -138,8 +138,8 @@ refused, names the app in front when it isn't Dorico (as a possible
 cause only for those owners).
 
 `awake` says whether the helper is holding the Mac's display awake
-(`caffeinate -d`, for as long as the helper runs), which is meant to keep
-the screen saver from starting. The screen saver starts after 20 minutes
+(`caffeinate -d`, for as long as the helper runs), which keeps the screen
+saver from starting. The screen saver starts after 20 minutes
 with no input, `loginwindow` is then the app
 in front, and every job fails until someone connects to the screen, which
 stops the screen saver before they can see it (FINDINGS). `--health` warns

@@ -1,11 +1,10 @@
 /**
- * Meant to keep the Mac's screen saver from starting while the helper runs
- * (not yet seen to on the cloud Mac: FINDINGS, 2026-12-09). The
+ * Keeps the Mac's screen saver from starting while the helper runs. The
  * screen saver starts after 20 minutes without input, and from then on
  * every job fails though Dorico says connected: loginwindow, which owns it,
- * is the app in front. Before starting it,
- * loginwindow asks whether display sleep is blocked, so the helper holds
- * that block: `caffeinate -d -w <pid>` keeps the display awake until the
+ * is the app in front. Every 20 minutes loginwindow checks whether display
+ * sleep is blocked, and logs "do not launch screen saver" when it is
+ * (FINDINGS, 2026-12-09), so the helper holds that block: `caffeinate -d -w <pid>` keeps the display awake until the
  * helper's own process ends. No setting on the Mac is changed, and the hold
  * goes when the helper does. It cannot stop a screen saver already running.
  * A laptop gets no hold (`holdUnlessLaptop`): it must still sleep.

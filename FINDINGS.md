@@ -390,9 +390,11 @@ not a dialog: see the next entry. The fix and the rule stand.
   saver due to user idle" at 1200 s, and `_screenSaverStop` at each
   moment someone connected. It ran unbroken from 2026-12-05 03:07 to
   2026-12-08 16:41 (the log keeps about four days, so the days from
-  2026-12-01 are not in it). Jobs restart the idle clock (the start at 23:12:08 on
-  2026-12-08 is 1,200 s after the last job ended), so a run of export jobs
-  put the start off, which made it look like an hourly timer.
+  2026-12-01 are not in it). An export job restarts loginwindow's idle
+  clock (its keys are typed through MacBenchAX; the start at 23:12:08 on
+  2026-12-08 is 1,200 s after the last one ended) and a PDF job does not,
+  so a run of export jobs put the start off, which made it look like an
+  hourly timer.
 - **The fix.** Just before starting it, loginwindow logs
   `PMDisplaySleepIsBlocked`, so the helper holds that block:
   `caffeinate -d -w <its own pid>` (`src/helper/awake.ts`), taken again
@@ -402,21 +404,30 @@ not a dialog: see the next entry. The fix and the rule stand.
   `awake: { held }`, `--health` warns when it is not held, and the hint
   for loginwindow in front now names the screen saver. A screen saver
   already running is not stopped by this: connect to the screen once.
-  Not known: whether the screen saver starts at once if the hold lapses
-  (a helper restart, those 30 s) on a Mac already idle past 20 minutes.
-- **Not yet seen to work.** A one-hour test held `caffeinate -d` over SSH
-  and waited for the Mac to be idle for 22 minutes. It never passed 30 s:
-  Dorico's audio engine was declaring activity every 30 seconds
-  (`pmset -g assertions`: `UserIsActive … tickle … process:VSTAudioEngine6`),
-  with nobody connected and after a job had closed its own project. It
-  had not done so the night before, when the screen saver started on
-  time; what state of Dorico turns it on is not known. While it does, the
-  screen saver cannot start at all, and the idle clock
-  (`ioreg -c IOHIDSystem`, `HIDIdleTime`) says nothing about whether a
-  person is at the Mac. Confirm from the log the first time the Mac has
-  been idle past 20 minutes with the hold in place: no "starting screen
-  saver" line. If one is there, set the screen saver to start Never in
-  System Settings (Lock Screen), which is Kevin's setting to change.
+  loginwindow looks only when its own timer fires, every 1,200 s, so a
+  hold that lapses for seconds (a helper restart, those 30 s) lets the
+  screen saver in only if a check falls inside the gap.
+- **Seen to work, in loginwindow's own words.** With `caffeinate -d` held
+  and the Mac idle past 20 minutes, each check logged
+  `actualUserIdle = 1822.4, targetUserIdle = 1200.0`, then
+  `PMDisplaySleepIsBlocked IS blocked` and `PMNoDisplaySleepEnabled so do
+  not launch screen saver` (02:56:51 and 03:16:51 UTC on 2026-12-09; add
+  `OR eventMessage CONTAINS "PMDisplaySleep" OR eventMessage CONTAINS
+  "UserIdle"` to the predicate above). The hold ended at 03:25:46; the
+  next check, 03:36:51, logged `is NOT blocked` and started the screen
+  saver. `caffeinate -u` (declaring a user active) does not stop one that
+  is running.
+- **The test that could not see it.** The first test waited for
+  `HIDIdleTime` (`ioreg -c IOHIDSystem`) to pass 22 minutes and never saw
+  30 s: Dorico's audio engine was declaring activity every 30 seconds
+  (`pmset -g assertions`: `UserIsActive … tickle …
+  process:VSTAudioEngine6`), with nobody connected. That is not the clock
+  loginwindow uses. Its `actualUserIdle` ran on to 4,222 s through those
+  declarations and through a PDF job, and the screen saver started all
+  the same. So `HIDIdleTime` says neither whether a person is at the Mac
+  nor when the screen saver will start: read `actualUserIdle` in the log.
+  (An earlier version of this entry said the screen saver could not start
+  while the audio engine did this. It can, and did.)
 - **The rule.** What stops when you look cannot be found by looking: read
   the machine's own log for the moment it started. And report what a
   check printed, not the cause it suggests; two people each named the

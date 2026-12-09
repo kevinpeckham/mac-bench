@@ -63,8 +63,8 @@ All notable changes to mac-bench. Format: [Keep a Changelog](https://keepachange
   FINDINGS 2026-12-09). The helper now holds the display awake while it
   runs (`caffeinate -d`, tied to its own process; no setting on the Mac
   is changed), which is what loginwindow checks before starting the
-  screen saver; this has not yet been seen to hold it off on the cloud
-  Mac (FINDINGS says why). A Mac with a battery gets no hold, since a
+  screen saver: with the hold in place its log says "do not launch
+  screen saver" at each check (FINDINGS). A Mac with a battery gets no hold, since a
   laptop must still sleep. `/health` reports `awake: { held }` (`null`
   on a laptop),
   `--health` warns on stderr when it is not held, and the hint for
