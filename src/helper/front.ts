@@ -59,13 +59,17 @@ const isDorico = (app: FrontApp) =>
  * for days, FINDINGS 2026-12-09), and nobody looking at the screen sees it:
  * it stops as they connect.
  */
+/** Looking is the cure for the screen saver, and so never shows it. */
+const TO_CLEAR =
+	"connect to its screen, which stops a screen saver, and close whatever is still in front";
+
 const inTheWay = (name: string) =>
 	name.toLowerCase() === "loginwindow"
-		? "the screen saver (which stops the moment anyone connects to the screen), the lock screen or a system dialog"
+		? "the screen saver, the lock screen or a system dialog"
 		: "something of macOS's";
 
 const hint = (name: string) =>
-	`${name} is in front on the Mac, not Dorico: ${inTheWay(name)} may be in the way and jobs may fail until it is gone; look at its screen`;
+	`${name} is in front on the Mac, not Dorico: ${inTheWay(name)} may be in the way and jobs may fail until it is gone; ${TO_CLEAR}`;
 
 /** `text` without control characters (a newline, an escape sequence). */
 export const stripControl = (text: string) =>
@@ -182,5 +186,5 @@ export async function frontNote(read?: FrontReader): Promise<string | null> {
 	if (!front || isDorico(front)) return null;
 	return front.ok
 		? `${front.name} was in front on the Mac`
-		: `${front.name} was in front on the Mac, not Dorico: ${inTheWay(front.name)} may be in the way; look at its screen`;
+		: `${front.name} was in front on the Mac, not Dorico: ${inTheWay(front.name)} may be in the way; ${TO_CLEAR}`;
 }

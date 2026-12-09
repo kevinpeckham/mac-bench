@@ -64,10 +64,12 @@ All notable changes to mac-bench. Format: [Keep a Changelog](https://keepachange
   runs (`caffeinate -d`, tied to its own process; no setting on the Mac
   is changed), which is what loginwindow checks before starting the
   screen saver; this has not yet been seen to hold it off on the cloud
-  Mac (FINDINGS says why). `/health` reports `awake: { held }`,
+  Mac (FINDINGS says why). A Mac with a battery gets no hold, since a
+  laptop must still sleep. `/health` reports `awake: { held }` (`null`
+  on a laptop),
   `--health` warns on stderr when it is not held, and the hint for
-  `loginwindow` in front names the screen saver, which stops the moment
-  anyone connects to the screen and so is never seen there.
+  `loginwindow` in front names the screen saver and says to connect to
+  the screen, which is what stops it (and why nobody saw it there).
 - The MIDI job works against the real Dorico: its first live run failed
   with "MIDI Import Options window didn't show" while the window was open,
   because Dorico's standard windows describe themselves to Accessibility as

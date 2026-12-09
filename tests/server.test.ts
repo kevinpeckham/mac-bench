@@ -216,7 +216,7 @@ describe("the helper", () => {
 		const health = await (await fetch(`${url}/health`, { headers: auth })).json();
 		expect(health.dorico).toBe("connected");
 		expect(health.front).toMatchObject({ name: "loginwindow", ok: false });
-		expect(health.front.hint).toContain("look at its screen");
+		expect(health.front.hint).toContain("connect to its screen, which stops a screen saver");
 	});
 
 	test("health: front is null when it can't be read, or the reader throws", async () => {

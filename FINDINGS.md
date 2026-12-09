@@ -389,16 +389,21 @@ not a dialog: see the next entry. The fix and the rule stand.
   `/usr/bin/log`, since zsh has a `log` of its own): "starting screen
   saver due to user idle" at 1200 s, and `_screenSaverStop` at each
   moment someone connected. It ran unbroken from 2026-12-05 03:07 to
-  2026-12-08 16:41. Jobs restart the idle clock (the start at 23:12:08 on
+  2026-12-08 16:41 (the log keeps about four days, so the days from
+  2026-12-01 are not in it). Jobs restart the idle clock (the start at 23:12:08 on
   2026-12-08 is 1,200 s after the last job ended), so a run of export jobs
   put the start off, which made it look like an hourly timer.
 - **The fix.** Just before starting it, loginwindow logs
   `PMDisplaySleepIsBlocked`, so the helper holds that block:
   `caffeinate -d -w <its own pid>` (`src/helper/awake.ts`), taken again
-  if caffeinate ends. No setting on the Mac is changed. `/health` reports
+  if caffeinate ends (after 30 s, with one line in the helper's log). No
+  setting on the Mac is changed. A Mac with a battery gets no hold: Kevin's
+  MacBook runs the helper too, and a laptop must still sleep. `/health` reports
   `awake: { held }`, `--health` warns when it is not held, and the hint
   for loginwindow in front now names the screen saver. A screen saver
   already running is not stopped by this: connect to the screen once.
+  Not known: whether the screen saver starts at once if the hold lapses
+  (a helper restart, those 30 s) on a Mac already idle past 20 minutes.
 - **Not yet seen to work.** A one-hour test held `caffeinate -d` over SSH
   and waited for the Mac to be idle for 22 minutes. It never passed 30 s:
   Dorico's audio engine was declaring activity every 30 seconds

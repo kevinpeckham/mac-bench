@@ -20,7 +20,7 @@ Design: `docs/superpowers/specs/2026-11-05-dorico-checks-design.md`.
   environment; `server.ts` takes everything as arguments; `front.ts` reads
   the app in front with `lsappinfo`, for `/health` and a failed open,
   never through MacBenchAX; `awake.ts` holds the display awake to keep the
-  screen saver from starting, FINDINGS 2026-12-09)
+  screen saver from starting, except on a laptop, FINDINGS 2026-12-09)
 - `src/cli/`: `bin/mac-bench dorico …`, run on the VM (the wrapper keeps the caller's folder; `bun run` would not)
 - `scripts/build-ax.ts`: builds and signs MacBenchAX on the Mac;
   `scripts/record.ts`: records real Dorico messages into `tests/recordings/`;

@@ -5,7 +5,7 @@ import { ENV } from "varlock/env";
 import { macBenchAx } from "../ax/client.js";
 import { DoricoClient } from "../dorico/client.js";
 import { JobQueue, pruneJobs, runFiles } from "../dorico/job.js";
-import { holdDisplayAwake } from "./awake.js";
+import { holdUnlessLaptop } from "./awake.js";
 import { lsappinfoFront } from "./front.js";
 import { startServer } from "./server.js";
 import { tailnetAddress } from "./tailnet.js";
@@ -50,8 +50,9 @@ const queue = new JobQueue((files, format) =>
 	runFiles(files, format, { dorico: client, ax, activate, front }, WORK),
 );
 
-// Hold the display awake while the helper runs: behind the screen saver every job fails (awake.ts).
-const awake = holdDisplayAwake();
+// Hold the display awake while the helper runs: behind the screen saver every job fails.
+// Not on a laptop, which must still sleep (awake.ts): /health then says `awake: null`.
+const awake = holdUnlessLaptop();
 
 pruneJobs(WORK, KEEP_FAILED_MS);
 setInterval(() => pruneJobs(WORK, KEEP_FAILED_MS), 86_400_000);
@@ -64,6 +65,6 @@ const server = startServer({
 	queue,
 	ax,
 	front,
-	awake: awake.held,
+	...(awake ? { awake: awake.held } : {}),
 });
 console.log(`mac-bench helper on ${server.url}`);

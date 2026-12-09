@@ -174,6 +174,27 @@ describe("mac-bench dorico", () => {
 		expect(err[0]).toContain("screen saver");
 	});
 
+	test("--health says nothing about the display when it is held, or on a laptop (null)", async () => {
+		for (const awake of [{ held: true }, null]) {
+			const err: string[] = [];
+			const fetch = (async () =>
+				Response.json({
+					dorico: "connected",
+					front: { name: "Dorico", bundleId: "com.steinberg.dorico6", ok: true },
+					awake,
+				})) as unknown as typeof globalThis.fetch;
+			const code = await dorico(["--health"], {
+				url: "http://helper",
+				token: TOKEN,
+				out: () => {},
+				err: (s) => err.push(s),
+				fetch,
+			});
+			expect(code).toBe(0);
+			expect(err).toEqual([]);
+		}
+	});
+
 	test("--health with front unknown (null) still exits 0", async () => {
 		const { url } = await helper(async () => null);
 		const r = await run(["--health"], url);

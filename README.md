@@ -145,6 +145,9 @@ in front, and every job fails until someone connects to the screen, which
 stops the screen saver before they can see it (FINDINGS). `--health` warns
 on stderr when it is not held. No setting on the Mac is changed; a screen
 saver already running when the helper starts stays until someone connects.
+While it is held the display never sleeps, so a Mac with a battery gets no
+hold and reports `"awake": null`: a laptop must still sleep. If caffeinate
+ends, the helper says so once in its log and tries again every 30 seconds.
 
 ## Working beside it
 
