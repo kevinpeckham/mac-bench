@@ -153,6 +153,27 @@ describe("mac-bench dorico", () => {
 		expect(err).toEqual(["mac-bench: BadApp[2J is in front"]);
 	});
 
+	test("--health warns on stderr, exit 0, when the display isn't held awake", async () => {
+		const out: string[] = [];
+		const err: string[] = [];
+		const fetch = (async () =>
+			Response.json({
+				dorico: "connected",
+				front: { name: "Dorico", bundleId: "com.steinberg.dorico6", ok: true },
+				awake: { held: false },
+			})) as unknown as typeof globalThis.fetch;
+		const code = await dorico(["--health"], {
+			url: "http://helper",
+			token: TOKEN,
+			out: (s) => out.push(s),
+			err: (s) => err.push(s),
+			fetch,
+		});
+		expect(code).toBe(0);
+		expect(err).toHaveLength(1);
+		expect(err[0]).toContain("screen saver");
+	});
+
 	test("--health with front unknown (null) still exits 0", async () => {
 		const { url } = await helper(async () => null);
 		const r = await run(["--health"], url);

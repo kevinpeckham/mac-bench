@@ -117,7 +117,8 @@ The checks themselves need none of that: turn Remote Login off when done.
   "version": "6.2.31",
   "queue": 0,
   "ax": { "trusted": true },
-  "front": { "name": "Dorico", "bundleId": "com.steinberg.dorico6", "ok": true }
+  "front": { "name": "Dorico", "bundleId": "com.steinberg.dorico6", "ok": true },
+  "awake": { "held": true }
 }
 ```
 
@@ -135,6 +136,15 @@ listed unverified. `front` is `null` when it can't be read. A job whose
 file Dorico never opens, or whose MIDI import window MacBenchAX was
 refused, names the app in front when it isn't Dorico (as a possible
 cause only for those owners).
+
+`awake` says whether the helper is holding the Mac's display awake
+(`caffeinate -d`, for as long as the helper runs), which is meant to keep
+the screen saver from starting. The screen saver starts after 20 minutes
+with no input, `loginwindow` is then the app
+in front, and every job fails until someone connects to the screen, which
+stops the screen saver before they can see it (FINDINGS). `--health` warns
+on stderr when it is not held. No setting on the Mac is changed; a screen
+saver already running when the helper starts stays until someone connects.
 
 ## Working beside it
 

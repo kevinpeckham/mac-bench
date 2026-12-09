@@ -1,6 +1,7 @@
 /**
  * The helper's HTTP API, on the Mac: `GET /health` (with the app in front,
- * `front`, judged: see `front.ts`) and `POST /jobs`, each
+ * `front`, judged: see `front.ts`, and whether the display is held awake,
+ * `awake`: see `awake.ts`) and `POST /jobs`, each
  * needing the shared bearer token. Takes everything as arguments; `main.ts`
  * reads the environment. A job is PDFs by default; a multipart field
  * `export` of `musicxml` or `mxl` makes it a MusicXML export job instead,
@@ -26,6 +27,8 @@ export type ServerOptions = {
 	ax: AxClient;
 	/** The app in front on the Mac, for /health's `front` (none: `front` is null). */
 	front?: FrontReader;
+	/** Whether the helper holds the display awake, for /health's `awake` (none: `awake` is null). */
+	awake?: () => boolean;
 	/** How long /health keeps `ax.trusted` (default 30 s). */
 	axCacheMs?: number;
 	/** The largest request accepted (default 20 MB). */
@@ -118,6 +121,7 @@ export function startServer(opts: ServerOptions): { url: string; stop(): void } 
 					queue: opts.queue.length,
 					ax: { trusted: await trusted() },
 					front: await readFront(opts.front),
+					awake: opts.awake ? { held: opts.awake() } : null,
 				});
 			if (req.method === "POST" && pathname === "/jobs") return jobs(req, opts, maxBytes);
 			return json({ error: "not found" }, 404);

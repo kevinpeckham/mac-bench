@@ -19,7 +19,8 @@ Design: `docs/superpowers/specs/2026-11-05-dorico-checks-design.md`.
 - `src/helper/`: the HTTP helper that runs on the Mac (`main.ts` reads the
   environment; `server.ts` takes everything as arguments; `front.ts` reads
   the app in front with `lsappinfo`, for `/health` and a failed open,
-  never through MacBenchAX)
+  never through MacBenchAX; `awake.ts` holds the display awake to keep the
+  screen saver from starting, FINDINGS 2026-12-09)
 - `src/cli/`: `bin/mac-bench dorico …`, run on the VM (the wrapper keeps the caller's folder; `bun run` would not)
 - `scripts/build-ax.ts`: builds and signs MacBenchAX on the Mac;
   `scripts/record.ts`: records real Dorico messages into `tests/recordings/`;
@@ -42,7 +43,7 @@ bun run check                              # Biome (tabs) and tsc
 bin/mac-bench dorico <file.musicxml…>      # on the VM, from any folder: PDFs into ./dorico-runs/
 bin/mac-bench dorico --export musicxml|mxl <files…>   # Dorico's MusicXML export: <base>.dorico.musicxml|mxl
 bin/mac-bench dorico --midi [--export musicxml|mxl] <file.mid…>   # MIDI import, then the export; + <base>.midi-import.json when the window was readable
-bin/mac-bench dorico --health              # includes ax.trusted and front (exit 1 if a system window is in front)
+bin/mac-bench dorico --health              # includes ax.trusted, front (exit 1 if a system window is in front) and awake
 bun scripts/build-ax.ts [--rebuild]        # on the Mac: build MacBenchAX (then grant it: README)
 bun run helper                             # on the Mac (launchd runs this)
 ```

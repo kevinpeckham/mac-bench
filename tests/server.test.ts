@@ -24,7 +24,12 @@ afterEach(() => {
 	for (const f of cleanup.splice(0)) f();
 });
 
-async function helper(maxBytes?: number, axClient?: AxClient, front?: FrontReader) {
+async function helper(
+	maxBytes?: number,
+	axClient?: AxClient,
+	front?: FrontReader,
+	awake?: () => boolean,
+) {
 	const fake = new FakeDorico();
 	const dir = mkdtempSync(join(tmpdir(), "mac-bench-server-"));
 	writeFileSync(join(dir, "token"), "known-token");
@@ -58,6 +63,7 @@ async function helper(maxBytes?: number, axClient?: AxClient, front?: FrontReade
 		ax: axClient ?? ax,
 		...(maxBytes ? { maxBytes } : {}),
 		...(front ? { front } : {}),
+		...(awake ? { awake } : {}),
 	});
 	cleanup.push(() => {
 		server.stop();
@@ -228,6 +234,20 @@ describe("the helper", () => {
 			expect(res.status).toBe(200);
 			expect((await res.json()).front).toBeNull();
 		}
+	});
+
+	test("health says whether the display is held awake", async () => {
+		for (const held of [true, false]) {
+			const { url } = await helper(undefined, undefined, undefined, () => held);
+			expect((await (await fetch(`${url}/health`, { headers: auth })).json()).awake).toEqual({
+				held,
+			});
+		}
+	});
+
+	test("health: awake is null when the helper holds nothing", async () => {
+		const { url } = await helper();
+		expect((await (await fetch(`${url}/health`, { headers: auth })).json()).awake).toBeNull();
 	});
 
 	test("health: front is null with no reader", async () => {
